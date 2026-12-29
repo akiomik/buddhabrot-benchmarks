@@ -96,8 +96,8 @@ write_pgm :: proc(
   }
 
   content := strings.to_string(builder)
-  success := os.write_entire_file(path, transmute([]u8)content)
-  if !success {
+  err := os.write_entire_file(path, transmute([]u8)content)
+  if err != nil {
     fmt.eprintf("Failed to write file")
   }
 }
