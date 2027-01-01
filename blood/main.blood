@@ -1,0 +1,101 @@
+namespace buddhabrot
+
+@derive(Copy)
+struct Point { x: f64, y: f64 }
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let width: u64 = 1000
+        let height: u64 = 1000
+
+        let hist = buddhabrot(width, height, 1000000, 1000)
+
+        write_pgm("buddhabrot.pgm", width, height, max_of(hist), hist)?
+    }
+}
+
+fn buddhabrot(width: u64, height: u64, samples: u64, max_iter: u64) -> Vec<u32> {
+    let hist = Vec.filled<u32>(width * height, 0)
+    let paths = Vec.with_capacity<Point>(max_iter)
+
+    let xmin = -2.0
+    let xmax = 1.0
+    let ymin = -1.5
+    let ymax = 1.5
+
+    let x_range = xmax - xmin
+    let y_range = ymax - ymin
+    let x_scale = width.to_f64() / x_range
+    let y_scale = height.to_f64() / y_range
+
+    let rng = std.rand.seeded(0)
+
+    for _ in 0..samples {
+        let cr = rand_range(mut rng, xmin, xmax)
+        let ci = rand_range(mut rng, ymin, ymax)
+
+        let zr = 0.0
+        let zi = 0.0
+
+        let escaped = false
+        paths.clear()
+
+        for _ in 0..max_iter {
+            // z = z^2 + c
+            let zr2 = zr * zr - zi * zi + cr
+            let zi2 = 2.0 * zr * zi + ci
+            zr = zr2
+            zi = zi2
+
+            paths.push(Point { x: zr, y: zi })
+
+            if zr * zr + zi * zi > 4.0 {
+                escaped = true
+                break
+            }
+        }
+
+        if escaped {
+            for p in paths {
+                if xmin <= p.x && p.x <= xmax && ymin <= p.y && p.y <= ymax {
+                    let px = ((p.x - xmin) * x_scale).to_u64()
+                    let py = ((p.y - ymin) * y_scale).to_u64()
+
+                    if px < width && py < height {
+                        let i = py * width + px
+                        hist[i] = hist[i] + 1
+                    }
+                }
+            }
+        }
+    }
+
+    hist
+}
+
+fn write_pgm(path: str, width: u64, height: u64, max: u32, data: [u32]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let estimated_size = 100 + data.len() * 12 // header + data
+    let content = std.bytes.Bytes.with_capacity(estimated_size)
+
+    // P2: Portable graymap (ASCII)
+    content.push_str("P2\n${width} ${height}\n${max}\n")
+
+    for v in data {
+        content.push_u64(v.to_u64())
+        content.push_str(" ")
+    }
+
+    std.sys.Fs.write(path, std.bytes.Bytes.into_vec(move content))?
+}
+
+fn max_of(data: [u32]) -> u32 {
+    let max: u32 = 0
+    for v in data {
+        if v > max { max = v }
+    }
+    max
+}
+
+fn rand_range(mut rng: std.rand.Rng, a: f64, b: f64) -> f64 {
+    a + (b - a) * rng.unit()
+}

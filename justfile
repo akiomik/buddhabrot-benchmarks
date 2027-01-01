@@ -1,10 +1,11 @@
 # Variables and constants
-LANGUAGES := "odin roc rust zig"
+LANGUAGES := "blood odin roc rust zig"
 BINARY_NAME := "buddhabrot"
 BUILD_EMOJI := "🔧"
 RUN_EMOJI := "🚀"
 
 # Binary paths for each language
+BLOOD_BIN := "blood/" + BINARY_NAME
 ODIN_BIN := "odin/" + BINARY_NAME
 ROC_BIN := "roc/" + BINARY_NAME
 RUST_BIN := "rust/target/release/" + BINARY_NAME
@@ -20,6 +21,11 @@ build-all:
     for lang in {{LANGUAGES}}; do
         just build-$lang
     done
+
+# Build Blood implementation
+build-blood:
+    @echo "{{BUILD_EMOJI}} Building Blood..."
+    cd blood && BLOOD_CPU=native blood build --release -o {{BINARY_NAME}}
 
 # Build Odin implementation
 build-odin:
@@ -40,6 +46,11 @@ build-rust:
 build-zig:
     @echo "{{BUILD_EMOJI}} Building Zig..."
     cd zig && zig build --release=fast -Dcpu=native
+
+# Run Blood implementation
+run-blood: build-blood
+    @echo "{{RUN_EMOJI}} Running Blood..."
+    ./{{BLOOD_BIN}}
 
 # Run Odin implementation
 run-odin: build-odin
@@ -64,6 +75,8 @@ run-zig: build-zig
 # Clean all build artifacts
 clean:
     @echo "🧹 Cleaning build artifacts..."
+    -rm -f {{BLOOD_BIN}}
+    -rm -rf blood/.blood
     -rm -f {{ODIN_BIN}}
     -rm -f {{ROC_BIN}}
     -rm -rf rust/target
@@ -76,9 +89,10 @@ clean:
 lang-info:
     @echo "🔧 Collecting language versions..."
     @echo "**Language Versions:**"
+    @blood --version 2>/dev/null | head -1 | sed 's/^/- Blood: /' || echo "- Blood: unknown"
     @odin version 2>/dev/null | head -1 | sed 's/^/- Odin: /' || echo "- Odin: unknown"
     @roc version 2>/dev/null | head -1 | sed 's/^/- Roc: /' || echo "- Roc: unknown" 
-    @rustc --version 2>/dev/null | sed 's/^/- Rust: /' || echo "- Rust: unknown"
+    @cd rust && rustc --version 2>/dev/null | sed 's/^/- Rust: /' || echo "- Rust: unknown"
     @zig version 2>/dev/null | sed 's/^/- Zig: /' || echo "- Zig: unknown"
 
 # Show executable file sizes
@@ -87,16 +101,19 @@ file-sizes:
     echo "📏 Executable file sizes:"
     echo "**Binary Sizes:**"
     
-    declare -A paths=(
-        ["odin"]="./{{ODIN_BIN}}"
-        ["roc"]="./{{ROC_BIN}}"
-        ["rust"]="./{{RUST_BIN}}"
-        ["zig"]="./{{ZIG_BIN}}"
-    )
+    bin_path() {
+        case "$1" in
+            blood) echo "./{{BLOOD_BIN}}" ;;
+            odin) echo "./{{ODIN_BIN}}" ;;
+            roc) echo "./{{ROC_BIN}}" ;;
+            rust) echo "./{{RUST_BIN}}" ;;
+            zig) echo "./{{ZIG_BIN}}" ;;
+        esac
+    }
     
     for lang in {{LANGUAGES}}; do
-        if [ -f "${paths[$lang]}" ]; then
-            size=$(ls -lh "${paths[$lang]}" | awk '{print $5}')
+        if [ -f "$(bin_path $lang)" ]; then
+            size=$(ls -lh "$(bin_path $lang)" | awk '{print $5}')
             echo "- $(echo $lang | tr '[:lower:]' '[:upper:]' | head -c 1)$(echo $lang | tail -c +2): $size"
         else
             echo "- $(echo $lang | tr '[:lower:]' '[:upper:]' | head -c 1)$(echo $lang | tail -c +2): not built"
@@ -108,17 +125,20 @@ bench: build-all
     #!/usr/bin/env bash
     echo "📊 Running benchmark..."
     if command -v hyperfine >/dev/null 2>&1; then
-        declare -A paths=(
-            ["odin"]="./{{ODIN_BIN}}"
-            ["roc"]="./{{ROC_BIN}}"
-            ["rust"]="./{{RUST_BIN}}"
-            ["zig"]="./{{ZIG_BIN}}"
-        )
+        bin_path() {
+            case "$1" in
+                blood) echo "./{{BLOOD_BIN}}" ;;
+                odin) echo "./{{ODIN_BIN}}" ;;
+                roc) echo "./{{ROC_BIN}}" ;;
+                rust) echo "./{{RUST_BIN}}" ;;
+                zig) echo "./{{ZIG_BIN}}" ;;
+            esac
+        }
         
         cmd_args=""
         for lang in {{LANGUAGES}}; do
             name="$(echo $lang | tr '[:lower:]' '[:upper:]' | head -c 1)$(echo $lang | tail -c +2)"
-            cmd_args="$cmd_args --command-name \"$name\" \"${paths[$lang]}\""
+            cmd_args="$cmd_args --command-name \"$name\" \"$(bin_path $lang)\""
         done
         
         eval "hyperfine --warmup 1 --runs 3 --export-markdown benchmark_results.md $cmd_args"
@@ -144,6 +164,13 @@ run lang:
 [macos]
 profile lang: (build lang)
     @just profile-{{lang}}
+
+# Profile Blood implementation with Time Profiler (macOS only)
+[macos]
+profile-blood:
+    @echo "🔍 Starting Time Profiler for Blood..."
+    @echo "Profile will be saved to: blood_profile.trace"
+    xcrun xctrace record --template "Time Profiler" --output blood_profile.trace --launch ./{{BLOOD_BIN}}
 
 # Profile Odin implementation with Time Profiler (macOS only)
 [macos]

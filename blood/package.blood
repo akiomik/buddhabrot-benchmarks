@@ -1,0 +1,5 @@
+Package {
+    name: "buddhabrot"
+    version: "0.1.0"
+    entry: "buddhabrot.main"
+}

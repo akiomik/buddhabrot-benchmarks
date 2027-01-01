@@ -1,30 +1,32 @@
 # buddhabrot-benchmarks
 
-Buddhabrot fractal implementations in Odin, Roc, Rust, and Zig with benchmarking.
+Buddhabrot fractal implementations in Blood, Odin, Roc, Rust, and Zig with benchmarking.
 
 ## Benchmark Results
 
 ### System Information
 
 - Machine: Apple M1 Max
-- OS: macOS Tahoe 26.1
+- OS: macOS 27.3.1
 - Memory: 64GB
 
 ### Language Versions
 
-- Odin `dev-2025-11:e5153a937` with `-o:speed`
+- Blood `0.0.29` with `--release`
+- Odin `dev-2026-12a` with `-o:speed`
 - Roc `d73ea109cc2 on Tue Sep 9 10:23:53 UTC 2025` with `--optimize`
-- Rust `1.91.1 (ed61e7d7e 2025-11-07)` with `--profile release`
-- Zig `0.15.2` with `--release=fast`
+- Rust `1.93.0-nightly (1d60f9e07 2025-12-01)` with `--profile release`
+- Zig `0.17.1` with `--release=fast`
 
 ### Results (1000×1000px, 1M samples)
 
 | Command | Mean [ms]    | Min [ms] | Max [ms] | Relative    |
 |:--------|-------------:|---------:|---------:|------------:|
-| `Odin`  | 684.3 ± 13.9 | 674.1    | 700.2    | 1.00        |
-| `Zig`   | 724.0 ± 5.3  | 718.7    | 729.4    | 1.06 ± 0.02 |
-| `Roc`   | 857.5 ± 11.8 | 848.0    | 870.7    | 1.25 ± 0.03 |
-| `Rust`  | 857.6 ± 13.6 | 842.4    | 868.6    | 1.25 ± 0.03 |
+| `Zig`   | 625.6 ± 0.8  | 624.8    | 626.5    | 1.00        |
+| `Blood` | 642.6 ± 3.5  | 639.2    | 646.1    | 1.03 ± 0.01 |
+| `Odin`  | 690.1 ± 2.2  | 687.6    | 691.9    | 1.10 ± 0.00 |
+| `Roc`   | 827.6 ± 3.8  | 825.1    | 832.1    | 1.32 ± 0.01 |
+| `Rust`  | 845.7 ± 1.5  | 844.7    | 847.5    | 1.35 ± 0.00 |
 
 > [!NOTE]
 > All implementations use standard library random number generators for fair comparison.
@@ -35,10 +37,11 @@ Buddhabrot fractal implementations in Odin, Roc, Rust, and Zig with benchmarking
 
 | Language | Executable Size | Relative to Smallest |
 |:---------|----------------:|:--------------------:|
-| `Odin`   | 168K            | 1.00x                |
-| `Zig`    | 229K            | 1.36x                |
-| `Rust`   | 399K            | 2.38x                |
-| `Roc`    | 4.6M            | 28.0x                |
+| `Blood`  | 181K            | 1.00x                |
+| `Odin`   | 260K            | 1.43x                |
+| `Zig`    | 388K            | 2.14x                |
+| `Rust`   | 425K            | 2.34x                |
+| `Roc`    | 4.6M            | 25.83x               |
 
 ## Quick Start
 
@@ -58,7 +61,7 @@ just build-all
 just bench
 
 # Build and test a specific implementation
-just dev odin    # or rust, zig, roc
+just dev odin    # or blood, roc, rust, zig
 
 # See all available commands
 just --list
@@ -81,6 +84,11 @@ just build-all   # Build all implementations
 just clean       # Clean all build artifacts
 
 # Individual languages
+just build-blood   # Build Blood implementation
+just run-blood     # Run Blood implementation
+just dev blood     # Build and run Blood
+just profile-blood # Profile Blood implementation
+
 just build-odin   # Build Odin implementation
 just run-odin     # Run Odin implementation
 just dev odin     # Build and run Odin
