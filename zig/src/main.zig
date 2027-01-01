@@ -2,18 +2,18 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const bufPrint = std.fmt.bufPrint;
-const cwd = std.fs.cwd;
+const cwd = std.Io.Dir.cwd;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     const width = 1000;
     const height = 1000;
     const max_iter = 1000;
 
-    var hist = [_]u32{0} ** (width * height);
-    var paths = [_]?struct{f64, f64}{null} ** max_iter;
+    var hist: [width * height]u32 = @splat(0);
+    var paths: [max_iter]?struct{f64, f64} = @splat(null);
     buddhabrot(&hist, &paths, width, height, 1_000_000, max_iter);
 
-    try writePgm("buddhabrot.pgm", width, height, maxOf(&hist), &hist);
+    try writePgm(init.io, init.gpa, "buddhabrot.pgm", width, height, maxOf(&hist), &hist);
 }
 
 fn buddhabrot(
@@ -84,33 +84,27 @@ fn buddhabrot(
 }
 
 fn writePgm(
+    io: std.Io,
+    allocator: std.mem.Allocator,
     path: []const u8,
     width: u32,
     height: u32,
     max: u32,
     data: []const u32,
 ) !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
-
     // Build the entire content as a string first
     var output = try std.ArrayList(u8).initCapacity(allocator, 16 * 1024);
     defer output.deinit(allocator);
 
-    const writer = output.writer(allocator);
-
     // P2: Portable graymap (ASCII)
-    try writer.print("P2\n{} {}\n{}\n", .{width, height, max});
+    try output.print(allocator, "P2\n{} {}\n{}\n", .{width, height, max});
 
     for (data) |v| {
-        try writer.print("{} ", .{v});
+        try output.print(allocator, "{} ", .{v});
     }
 
     // Write all at once
-    const file = try cwd().createFile(path, .{});
-    defer file.close();
-    try file.writeAll(output.items);
+    try cwd().writeFile(io, .{ .sub_path = path, .data = output.items });
 }
 
 fn randRange(random: std.Random, a: f64, b: f64) f64 {
