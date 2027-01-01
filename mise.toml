@@ -1,2 +1,4 @@
 [tools]
+blood = "0.0.29"
 odin = "dev-2026-12a"
+roc = "alpha4-rolling"
